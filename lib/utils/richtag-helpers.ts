@@ -2,8 +2,26 @@
  * Shared rich-text tag insertion logic for CodeMirror editors.
  * Used by both NotepadTab and PublishContentTab.
  */
+import { buildResponsiveIframeHtml } from "./embed-helpers";
 
 export type RichTagVariant = "note" | "publish";
+
+export interface EditorViewLike {
+  state: {
+    selection: {
+      main: {
+        from: number;
+        to: number;
+      };
+    };
+    sliceDoc: (from: number, to: number) => string;
+  };
+  dispatch: (spec: {
+    changes: { from: number; to: number; insert: string };
+    selection: { anchor: number };
+  }) => void;
+  focus: () => void;
+}
 
 export function buildTagReplacement(
   tag: string,
@@ -24,11 +42,19 @@ export function buildTagReplacement(
       return `<b>${selectedText || "bold text"}</b>`;
     case "i":
       return `<i>${selectedText || "italic text"}</i>`;
+    case "u":
+      return `<u>${selectedText || "underlined text"}</u>`;
+    case "s":
+      return `<s>${selectedText || "strikethrough text"}</s>`;
+    case "mark":
+      return `<mark class="px-1.5 py-0.5 rounded bg-[#FFDB14]/40 text-gray-900 dark:bg-[#FFDB14]/30 dark:text-yellow-100">${selectedText || "highlighted text"}</mark>`;
     case "link": {
       const url = prompt("Enter Link URL:");
       if (!url) return null;
       return `<a href="${url}" class="text-blue-500 font-bold underline" target="_blank">${selectedText || "Link Text"}</a>`;
     }
+    case "h1":
+      return `<h1 class="text-3xl font-black text-gray-900 dark:text-white">${selectedText || "Heading 1"}</h1>`;
     case "h2": {
       const h2Class =
         variant === "note"
@@ -47,7 +73,7 @@ export function buildTagReplacement(
       const codeClass =
         variant === "note"
           ? "bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md text-sm font-mono text-gray-700 dark:text-gray-200"
-          : "bg-gray-100 dark:bg-gray-800 rounded-md text-sm font-mono text-gray-700 dark:text-gray-200";
+          : "bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-md text-sm font-mono text-gray-700 dark:text-gray-200";
       return `<code class="${codeClass}">${selectedText || "code"}</code>`;
     }
     case "code-block": {
@@ -60,29 +86,45 @@ export function buildTagReplacement(
           : "bg-gray-900 text-gray-100 rounded-xl overflow-x-auto shadow-md";
       return `<pre class="${preClass}"><code class="language-${language || "text"}">${selectedText || "// Your code here\nconsole.log('Hello World!');"}</code></pre>`;
     }
+    case "youtube": {
+      const input = prompt("Paste YouTube URL (watch, youtu.be, shorts) or iframe snippet:");
+      if (!input) return null;
+      return buildResponsiveIframeHtml(input);
+    }
     case "iframe": {
-      const url = prompt("Enter iframe URL (YouTube, CodePen, etc.):");
-      if (!url) return null;
-      return `<iframe src="${url}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="width:100%;height:auto;aspect-ratio:16 / 9"></iframe>`;
+      const input = prompt("Enter iframe URL or embed code (YouTube, CodePen, Figma, etc.):");
+      if (!input) return null;
+      return buildResponsiveIframeHtml(input);
     }
     case "list": {
       const ulClass =
         variant === "note"
           ? "list-disc pl-6 my-4 space-y-1"
-          : "list-disc space-y-1";
+          : "list-disc pl-6 space-y-1";
       return `<ul class="${ulClass}">\n  <li>${selectedText || "List item 1"}</li>\n  <li>List item 2</li>\n  <li>List item 3</li>\n</ul>`;
     }
+    case "ol": {
+      const olClass =
+        variant === "note"
+          ? "list-decimal pl-6 my-4 space-y-1"
+          : "list-decimal pl-6 space-y-1";
+      return `<ol class="${olClass}">\n  <li>${selectedText || "First step"}</li>\n  <li>Second step</li>\n  <li>Third step</li>\n</ol>`;
+    }
     case "latex-inline":
-      return `\(${selectedText || "a^2+b^2=c^2"}\)`;
+      return `\\(${selectedText || "a^2+b^2=c^2"}\\)`;
     case "latex-block": {
       const defaultLatex =
         variant === "note"
-          ? "\sum_{i=1}^{n} i = \frac{n(n+1)}{2}"
-          : "\int_0^1 x^2\,dx = \frac{1}{3}";
-      return `\[\n${selectedText || defaultLatex}\n\]`;
+          ? "\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}"
+          : "\\int_0^1 x^2\\,dx = \\frac{1}{3}";
+      return `\\[\n${selectedText || defaultLatex}\n\\]`;
     }
     case "quote":
       return `<blockquote class="border-l-2 border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900/30 italic text-gray-700 dark:text-gray-300 rounded-r-lg">${selectedText || "Insert your quote here"}</blockquote>`;
+    case "details":
+      return `<details class="my-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 p-4">\n  <summary class="cursor-pointer font-bold text-gray-900 dark:text-gray-100">${selectedText || "Click to expand details"}</summary>\n  <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Detailed content goes here...</p>\n</details>`;
+    case "columns":
+      return `<div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-5">\n  <div class="rounded-xl border border-gray-200 dark:border-gray-800 p-4">\n    <h4 class="font-bold text-gray-900 dark:text-gray-100 mb-1">Left Column</h4>\n    <p class="text-sm text-gray-600 dark:text-gray-300">${selectedText || "Column content..."}</p>\n  </div>\n  <div class="rounded-xl border border-gray-200 dark:border-gray-800 p-4">\n    <h4 class="font-bold text-gray-900 dark:text-gray-100 mb-1">Right Column</h4>\n    <p class="text-sm text-gray-600 dark:text-gray-300">Column content...</p>\n  </div>\n</div>`;
     case "table":
       return `<div class="overflow-x-auto my-5 rounded-xl border border-gray-200 dark:border-gray-700">
   <table class="min-w-full bg-white dark:bg-gray-800">
@@ -121,12 +163,35 @@ export function buildTagReplacement(
   }
 }
 
+export function getSelectedEditorText(view: EditorViewLike | null | undefined): string {
+  if (!view) return "";
+  const { from, to } = view.state.selection.main;
+  return view.state.sliceDoc(from, to);
+}
+
+export function insertSnippetIntoEditor(
+  view: EditorViewLike | null | undefined,
+  snippet: string,
+  range?: { from: number; to: number },
+): void {
+  if (!view || !snippet) return;
+  const selection = view.state.selection.main;
+  const from = range?.from ?? selection.from;
+  const to = range?.to ?? selection.to;
+
+  view.dispatch({
+    changes: { from, to, insert: snippet },
+    selection: { anchor: from + snippet.length },
+  });
+  view.focus();
+}
+
 /**
  * Inserts a tag into a CodeMirror editor view.
  * Call this from the toolbar's onInsert callback.
  */
 export function insertTagIntoEditor(
-  view: any,
+  view: EditorViewLike | null | undefined,
   tag: string,
   variant: RichTagVariant,
 ): void {
@@ -140,9 +205,5 @@ export function insertTagIntoEditor(
   const replacement = buildTagReplacement(tag, selectedText, variant);
   if (!replacement) return;
 
-  view.dispatch({
-    changes: { from: start, to: end, insert: replacement },
-    selection: { anchor: start + replacement.length },
-  });
-  view.focus();
+  insertSnippetIntoEditor(view, replacement, { from: start, to: end });
 }

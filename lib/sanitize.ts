@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { parseYouTubeEmbedUrl } from "./utils/embed-helpers";
 
 const allowedTags = [
   "a",
@@ -6,8 +7,12 @@ const allowedTags = [
   "blockquote",
   "br",
   "code",
+  "del",
+  "details",
   "div",
   "em",
+  "figcaption",
+  "figure",
   "h1",
   "h2",
   "h3",
@@ -19,11 +24,14 @@ const allowedTags = [
   "iframe",
   "img",
   "li",
+  "mark",
   "ol",
   "p",
   "pre",
+  "s",
   "span",
   "strong",
+  "summary",
   "table",
   "tbody",
   "td",
@@ -36,17 +44,19 @@ const allowedTags = [
 
 const allowedAttributes: sanitizeHtml.IOptions["allowedAttributes"] = {
   a: ["href", "target", "rel", "class"],
-  img: ["src", "alt", "class"],
+  img: ["src", "alt", "class", "loading"],
   iframe: [
     "src",
-    "width",
-    "height",
+    "title",
+    "loading",
+    "referrerpolicy",
     "frameborder",
     "allow",
     "allowfullscreen",
     "class",
     "style",
   ],
+  details: ["open", "class"],
   "*": ["class"],
   code: ["class"],
   pre: ["class"],
@@ -61,6 +71,34 @@ export const sanitizeRichHtml = (html: string): string => {
       a: sanitizeHtml.simpleTransform("a", {
         rel: "noopener noreferrer",
       }),
+      iframe: (tagName, attribs) => {
+        const rawSrc = attribs.src || "";
+        const yt = parseYouTubeEmbedUrl(rawSrc);
+        const normalizedSrc = yt ? yt.embedUrl : rawSrc;
+
+        const nextAttribs: Record<string, string> = {
+          ...attribs,
+          src: normalizedSrc,
+          loading: attribs.loading || "lazy",
+          referrerpolicy: attribs.referrerpolicy || "strict-origin-when-cross-origin",
+        };
+        // Strip rigid pixel width/height attributes so embeds always size responsively.
+        delete nextAttribs.width;
+        delete nextAttribs.height;
+
+        const existingClass = nextAttribs.class || "";
+        const responsiveClass = yt?.isShort
+          ? "w-full max-w-[360px] mx-auto aspect-[9/16] rounded-2xl border-0 block"
+          : "w-full aspect-video rounded-2xl border-0 block";
+
+        if (!existingClass.includes("aspect-")) {
+          nextAttribs.class = existingClass
+            ? `${existingClass} ${responsiveClass}`.trim()
+            : responsiveClass;
+        }
+
+        return { tagName, attribs: nextAttribs };
+      },
     },
   });
 };

@@ -115,6 +115,27 @@ html {
   border-radius: 0.875rem;
 }
 
+.rich-content iframe {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  display: block;
+}
+
+.rich-content iframe.aspect-\[9\/16\] {
+  aspect-ratio: 9 / 16;
+}
+
+.rich-content iframe.aspect-\[4\/3\] {
+  aspect-ratio: 4 / 3;
+}
+
+.rich-content iframe.aspect-square {
+  aspect-ratio: 1 / 1;
+}
+
 .rich-content table {
   border-collapse: separate;
   border-spacing: 0;
