@@ -84,7 +84,7 @@ export default function CustomContextMenu() {
 
   return (
     <div
-      className="custom-context-menu fixed z-50 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl py-2 min-w-48"
+      className="custom-context-menu fixed z-[80] bg-white/75 dark:bg-gray-900/75 backdrop-blur-md border border-gray-200/80 dark:border-gray-700/80 rounded-lg shadow-xl py-2 min-w-48"
       style={{
         left: adjustedX,
         top: adjustedY,
