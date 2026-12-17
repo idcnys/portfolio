@@ -87,6 +87,12 @@ const PortfolioClient: React.FC = () => {
   const [grindCards, setGrindCards] = useState<GrindCounterCard[]>(GRIND_COUNTER_CARDS);
   const [grindRatings, setGrindRatings] = useState<GrindStatRow[]>(GRIND_RATING_STATS);
   const [grindGithubStats, setGrindGithubStats] = useState<GrindStatRow[]>(GRIND_GITHUB_STATS);
+  const [githubProfile, setGithubProfile] = useState<{
+    handle: string;
+    name?: string;
+    avatarUrl?: string;
+    profileUrl?: string;
+  } | null>(null);
 
   const showResizeToggle = false;
   const isDetailView = !!viewingDetail || !!selectedCertificate;
@@ -233,9 +239,17 @@ const PortfolioClient: React.FC = () => {
       tasks.push((async () => {
         try {
           const user = await fetchJson(`https://api.github.com/users/${encodeURIComponent(handle)}`);
+          setGithubProfile({
+            handle: user?.login || handle,
+            name: user?.name || undefined,
+            avatarUrl: user?.avatar_url || undefined,
+            profileUrl: user?.html_url || `https://github.com/${encodeURIComponent(handle)}`,
+          });
           updateGithub("gh-repos", formatNumber(user?.public_repos));
           const events = await fetchJson(`https://api.github.com/users/${encodeURIComponent(handle)}/events/public?per_page=100`);
-          if (Array.isArray(events)) updateGithub("gh-current", `${events.length} recent events`);
+          if (Array.isArray(events)) {
+            updateGithub("gh-current", `${events.length} recent ${events.length === 1 ? "event" : "events"}`);
+          }
           if (typeof user?.followers === "number") updateGithub("gh-contrib", formatNumber(user.followers));
         } catch { /* ignore */ }
       })());
@@ -294,6 +308,33 @@ const PortfolioClient: React.FC = () => {
       incrementViewsIfUnique(matchedItem.id);
     });
   }, [projects, activities, pathname, searchParams, visibleTabs]);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+
+    const updateSlideHeight = () => {
+      if (el.clientHeight > 0) {
+        el.style.setProperty("--home-slide-h", `${el.clientHeight}px`);
+      }
+    };
+
+    updateSlideHeight();
+
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", updateSlideHeight);
+      return () => window.removeEventListener("resize", updateSlideHeight);
+    }
+
+    const observer = new ResizeObserver(updateSlideHeight);
+    observer.observe(el);
+    window.addEventListener("resize", updateSlideHeight);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateSlideHeight);
+    };
+  }, [activeTab, isEdgeToEdge, mounted]);
 
   // Tab animation tracking
   useEffect(() => {
@@ -366,7 +407,7 @@ const PortfolioClient: React.FC = () => {
         initial="initial"
         animate="animate"
         transition={{ layout: { duration: 0.22, ease: "linear" } }}
-        className={`min-h-screen md:h-screen bg-gray-100 dark:bg-gray-950 flex flex-col md:flex-row ${isEdgeToEdge ? "p-0" : "p-2 md:p-3 lg:p-4"} max-w-screen ${mounted ? 'transition-all duration-500 ease-[0.22,1,0.36,1]' : ''} md:overflow-hidden relative`}
+        className={`${activeTab === "home" ? "h-dvh overflow-hidden" : "min-h-screen"} md:h-screen bg-gray-100 dark:bg-gray-950 flex flex-col md:flex-row ${isEdgeToEdge ? "p-0" : "p-2 md:p-3 lg:p-4"} max-w-screen ${mounted ? 'transition-all duration-500 ease-[0.22,1,0.36,1]' : ''} md:overflow-hidden relative`}
         aria-label="Portfolio content"
       >
         {/* Background gradients */}
@@ -425,65 +466,69 @@ const PortfolioClient: React.FC = () => {
           initial={!effectivelyAnimated && activeTab !== "home" ? { opacity: 0, x: 50 } : false}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.22, ease: "linear", layout: { duration: 0.22, ease: "linear" } }}
-          className={`flex-1 h-auto md:h-full flex flex-col min-w-0 bg-white/70 dark:bg-gray-900/70 backdrop-blur-md ${isEdgeToEdge ? "rounded-none" : "rounded-xl md:rounded-l-none"} shadow-[0_12px_34px_rgba(15,23,42,0.07)] border border-gray-100 dark:border-gray-800 overflow-hidden ${mounted ? 'transition-all duration-500 ease-[0.23,1,0.32,1]' : ''} ${activeTab === "home" ? "md:-ml-[380px]" : "ml-0"}`}
+          className={`relative flex-1 ${activeTab === "home" ? "h-full min-h-0" : "h-auto"} md:h-full flex flex-col min-w-0 bg-white/70 dark:bg-gray-900/70 backdrop-blur-md ${isEdgeToEdge ? "rounded-none" : "rounded-xl md:rounded-l-none"} shadow-[0_12px_34px_rgba(15,23,42,0.07)] border border-gray-100 dark:border-gray-800 overflow-hidden ${mounted ? 'transition-all duration-500 ease-[0.23,1,0.32,1]' : ''} ${activeTab === "home" ? "md:-ml-[380px]" : "ml-0"}`}
         >
-          <div ref={scrollContainerRef} className="flex-1 h-auto md:overflow-y-auto custom-scrollbar relative overscroll-none">
-            <TabSwitcher
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-              showBackButton={isDetailView}
-              onBack={handleBack}
-              visibleTabs={visibleTabs}
-              isLoading={isTabConfigLoading}
-              detailActions={
-                selectedCertificate && activeTab === "certificates" ? (
-                  <>
-                    <button type="button" onClick={handlePrevCertificate} disabled={!hasPrevCertificate}
-                      className="h-9 px-3 rounded-md bg-white dark:bg-gray-800 shadow-[0_4px_14px_rgba(15,23,42,0.08)] text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:cursor-not-allowed disabled:text-gray-400 dark:disabled:text-gray-500 disabled:hover:bg-transparent">
-                      {"<- Previous"}
-                    </button>
-                    <button type="button" onClick={handleNextCertificate} disabled={!hasNextCertificate}
-                      className="h-9 px-3 rounded-md bg-white dark:bg-gray-800 shadow-[0_4px_14px_rgba(15,23,42,0.08)] text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:cursor-not-allowed disabled:text-gray-400 dark:disabled:text-gray-500 disabled:hover:bg-transparent">
-                      {"Next ->"}
-                    </button>
-                  </>
-                ) : undefined
-              }
-              homeActions={
-                activeTab === "home" ? (
-                  <>
-                    <AnimatePresence mode="wait">
-                      {showResizeToggle && (
-                        <motion.button
-                          key="resize-toggle"
-                          whileHover={{ scale: 1.04, rotate: 0, transition: { duration: 0.08, ease: "linear" } }}
-                          whileTap={{ scale: 0.95 }}
-                          initial={{ opacity: 0, scale: 0.96, y: 0, filter: "blur(0px)" }}
-                          animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)", transition: { delay: 0.12, duration: 0.12, ease: "linear" } }}
-                          exit={{ opacity: 0, scale: 0.2, y: -12, x: 16, filter: "blur(12px)", transition: { duration: 0.28, ease: "easeIn" } }}
-                          onClick={() => setIsEdgeToEdge(!isEdgeToEdge)}
-                          className="w-9 h-9 rounded-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                          title={isEdgeToEdge ? "Collapse Layout" : "Expand Layout"}
-                        >
-                          <AnimatePresence mode="wait">
-                            <motion.div
-                              key={isEdgeToEdge ? "minimize" : "maximize"}
-                              initial={{ opacity: 0, scale: 0.9, rotate: 0 }}
-                              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                              exit={{ opacity: 0, scale: 0.9, rotate: 0 }}
-                              transition={{ duration: 0.08, ease: "linear" }}
-                            >
-                              {isEdgeToEdge ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                            </motion.div>
-                          </AnimatePresence>
-                        </motion.button>
-                      )}
-                    </AnimatePresence>
-                    <ThemeToggle className="w-9 h-9 rounded-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-center" />
-                  </>
-                ) : undefined
-              }
-            />
+          <TabSwitcher
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            showBackButton={isDetailView}
+            onBack={handleBack}
+            visibleTabs={visibleTabs}
+            isLoading={isTabConfigLoading}
+            floating={activeTab === "home"}
+            detailActions={
+              selectedCertificate && activeTab === "certificates" ? (
+                <>
+                  <button type="button" onClick={handlePrevCertificate} disabled={!hasPrevCertificate}
+                    className="h-9 px-3 rounded-md bg-white dark:bg-gray-800 shadow-[0_4px_14px_rgba(15,23,42,0.08)] text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:cursor-not-allowed disabled:text-gray-400 dark:disabled:text-gray-500 disabled:hover:bg-transparent">
+                    {"<- Previous"}
+                  </button>
+                  <button type="button" onClick={handleNextCertificate} disabled={!hasNextCertificate}
+                    className="h-9 px-3 rounded-md bg-white dark:bg-gray-800 shadow-[0_4px_14px_rgba(15,23,42,0.08)] text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:cursor-not-allowed disabled:text-gray-400 dark:disabled:text-gray-500 disabled:hover:bg-transparent">
+                    {"Next ->"}
+                  </button>
+                </>
+              ) : undefined
+            }
+            homeActions={
+              activeTab === "home" ? (
+                <>
+                  <AnimatePresence mode="wait">
+                    {showResizeToggle && (
+                      <motion.button
+                        key="resize-toggle"
+                        whileHover={{ scale: 1.04, rotate: 0, transition: { duration: 0.08, ease: "linear" } }}
+                        whileTap={{ scale: 0.95 }}
+                        initial={{ opacity: 0, scale: 0.96, y: 0, filter: "blur(0px)" }}
+                        animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)", transition: { delay: 0.12, duration: 0.12, ease: "linear" } }}
+                        exit={{ opacity: 0, scale: 0.2, y: -12, x: 16, filter: "blur(12px)", transition: { duration: 0.28, ease: "easeIn" } }}
+                        onClick={() => setIsEdgeToEdge(!isEdgeToEdge)}
+                        className="w-9 h-9 rounded-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                        title={isEdgeToEdge ? "Collapse Layout" : "Expand Layout"}
+                      >
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={isEdgeToEdge ? "minimize" : "maximize"}
+                            initial={{ opacity: 0, scale: 0.9, rotate: 0 }}
+                            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                            exit={{ opacity: 0, scale: 0.9, rotate: 0 }}
+                            transition={{ duration: 0.08, ease: "linear" }}
+                          >
+                            {isEdgeToEdge ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                          </motion.div>
+                        </AnimatePresence>
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
+                  <ThemeToggle className="w-9 h-9 rounded-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm flex items-center justify-center" />
+                </>
+              ) : undefined
+            }
+          />
+          <div
+            ref={scrollContainerRef}
+            className={`flex-1 ${activeTab === "home" ? "min-h-0 overflow-y-auto" : "h-auto"} md:min-h-0 md:overflow-y-auto custom-scrollbar relative overscroll-none`}
+          >
 
             {/* Detail / Tab content */}
             <AnimatePresence mode="wait" initial={false}>
@@ -535,7 +580,18 @@ const PortfolioClient: React.FC = () => {
                       hasMoreActivities={paginatedActivities.length < activities.length}
                     />
                   )}
-                  {activeTab === "grind" && <GrindTab grindCards={grindCards} grindRatings={grindRatings} grindGithubStats={grindGithubStats} />}
+                  {activeTab === "grind" && (
+                    <GrindTab
+                      grindCards={grindCards}
+                      grindRatings={grindRatings}
+                      grindGithubStats={grindGithubStats}
+                      githubProfile={
+                        githubProfile ?? {
+                          handle: portfolioSettings?.grindUsernames?.github?.trim() || "idcnys",
+                        }
+                      }
+                    />
+                  )}
                   {activeTab === "skillset" && <SkillsetTab skillsetGroups={portfolioSettings?.skillsetGroups || SKILLSET_GROUPS} />}
                 </motion.div>
               )}
@@ -569,17 +625,19 @@ const PortfolioClient: React.FC = () => {
         />
 
         {/* Mobile footer */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1, duration: 0.5 }}
-          className="block md:hidden w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 py-3"
-        >
-          <p className="text-center text-xs text-gray-600 dark:text-gray-400 font-medium">
-            <span className="text-red-500 mr-1">©</span>
-            Bitto Saha
-          </p>
-        </motion.div>
+        {activeTab !== "home" && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1, duration: 0.5 }}
+            className="block md:hidden w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 py-3"
+          >
+            <p className="text-center text-xs text-gray-600 dark:text-gray-400 font-medium">
+              <span className="text-red-500 mr-1">©</span>
+              Bitto Saha
+            </p>
+          </motion.div>
+        )}
       </motion.main>
     </LazyMotion>
   );

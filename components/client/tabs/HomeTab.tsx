@@ -2,7 +2,6 @@
 
 import React from "react";
 import Image from "next/image";
-import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { GitBranch, Clock } from "lucide-react";
 import { SKILLSET_GROUPS, EDUCATION_DATA, TECH_LOGOS } from "../../../lib/data/portfolio-data";
@@ -11,11 +10,6 @@ import { getRelativeTime } from "../../../lib/utils/portfolio-helpers";
 import { GithubIcon, LinkedinIcon, TwitterIcon, UserIcon } from "../icons/SocialIcons";
 import AppearingTextAnimation from "../AppearingTextAnimation";
 import ActionButtons from "../ActionButtons";
-
-const MatrixRain = dynamic(() => import("../MatrixRain"), {
-  ssr: false,
-  loading: () => null,
-});
 
 interface HomeTabProps {
   effectivelyAnimated: boolean;
@@ -31,8 +25,7 @@ const HomeTab: React.FC<HomeTabProps> = ({ effectivelyAnimated: _effectivelyAnim
       className="relative"
     >
       {/* Hero Section */}
-      <section className="sticky top-0 h-screen w-full flex flex-col justify-center px-4 bg-gray-100 dark:bg-gray-950 z-[1] shrink-0 overflow-hidden">
-        {mounted && <MatrixRain startDelayMs={3200} />}
+      <section className="sticky top-0 h-[var(--home-slide-h,100dvh)] w-full flex flex-col justify-center px-4 bg-gray-100 dark:bg-gray-950 z-[1] shrink-0 overflow-hidden">
         <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
           <motion.div
             variants={avatarVariants}
@@ -73,12 +66,12 @@ const HomeTab: React.FC<HomeTabProps> = ({ effectivelyAnimated: _effectivelyAnim
       </section>
 
       {/* About & Tech Stack Section */}
-      <section className="sticky top-0 min-h-screen lg:h-screen w-full flex flex-col shrink-0 bg-gray-50 dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 z-[2] shadow-[0_-20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.3)] overflow-y-auto lg:overflow-hidden">
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 h-full">
+      <section className="sticky top-0 h-[var(--home-slide-h,100dvh)] w-full flex flex-col shrink-0 bg-gray-50 dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 z-[2] shadow-[0_-20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.3)] overflow-y-auto">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-full">
           {/* About Side */}
           <motion.div
             variants={cardVariants}
-            className="flex flex-col justify-center p-6 md:p-10 lg:p-16 space-y-6 bg-gray-50/50 dark:bg-gray-800/10"
+            className="flex flex-col justify-center pt-20 pb-6 px-6 md:p-10 lg:p-16 space-y-6 bg-gray-50/50 dark:bg-gray-800/10"
           >
             <div className="space-y-4">
               <h2 className="text-2xl text-amber-600 dark:text-[#FFDB14] font-playwrite">About Me</h2>
@@ -114,7 +107,7 @@ const HomeTab: React.FC<HomeTabProps> = ({ effectivelyAnimated: _effectivelyAnim
       </section>
 
       {/* Education Section */}
-      <section className="sticky top-0 min-h-screen lg:h-screen w-full flex flex-col justify-center py-12 px-4 shrink-0 bg-gray-50 dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 z-[3] shadow-[0_-20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.3)] overflow-y-auto lg:overflow-hidden">
+      <section className="sticky top-0 h-[var(--home-slide-h,100dvh)] w-full flex flex-col justify-center pt-20 pb-12 md:py-16 px-4 shrink-0 bg-gray-50 dark:bg-gray-950 border-t border-gray-100 dark:border-gray-800 z-[3] shadow-[0_-20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.3)] overflow-y-auto">
         <div className="max-w-4xl mx-auto w-full space-y-8 md:space-y-12 my-auto">
           <motion.h3
             variants={cardVariants}
@@ -168,7 +161,7 @@ const HomeTab: React.FC<HomeTabProps> = ({ effectivelyAnimated: _effectivelyAnim
       </section>
 
       {/* Connect Section */}
-      <section className="sticky top-0 min-h-screen lg:h-screen w-full flex flex-col justify-between pt-12 md:pt-20 pb-12 px-4 shrink-0 bg-gray-50 dark:bg-gray-950 border-t border-[#FFDB14]/20 z-[4] shadow-[0_-20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.3)] overflow-hidden">
+      <section className="sticky top-0 h-[var(--home-slide-h,100dvh)] w-full flex flex-col justify-between pt-20 pb-10 px-4 shrink-0 bg-gray-50 dark:bg-gray-950 border-t border-[#FFDB14]/20 z-[4] shadow-[0_-20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_-20px_50px_rgba(0,0,0,0.3)] overflow-y-auto">
         <div className="max-w-4xl mx-auto text-center space-y-6 md:space-y-8 my-auto">
           <div className="space-y-3 md:space-y-4">
             <h2 className="text-xl md:text-2xl text-amber-600 dark:text-[#FFDB14] font-playwrite">Let's Connect</h2>

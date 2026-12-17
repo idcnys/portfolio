@@ -54,7 +54,7 @@ export default async function RootLayout({
 }>) {
 
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://img.shields.io" crossOrigin="" />
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="" />
@@ -62,6 +62,7 @@ export default async function RootLayout({
                     
       </head>
       <body
+        suppressHydrationWarning
         className={`${inter.className} ${patrickHand.variable} ${jersey.variable} antialiased`}>
         <ThemeProvider>{children}</ThemeProvider>
         <Analytics />

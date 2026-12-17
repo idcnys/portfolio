@@ -14,6 +14,7 @@ interface TabSwitcherProps {
   isLoading?: boolean;
   homeActions?: ReactNode;
   detailActions?: ReactNode;
+  floating?: boolean;
 }
 
 const TABS: TabType[] = ["home", "certificates", "experience", "projects", "activity", "grind", "skillset"];
@@ -42,6 +43,7 @@ export default function TabSwitcher({
   isLoading = false,
   homeActions,
   detailActions,
+  floating = false,
 }: TabSwitcherProps) {
   const tabs = visibleTabs && visibleTabs.length > 0 ? visibleTabs : TABS;
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
@@ -107,7 +109,9 @@ export default function TabSwitcher({
   return (
     <Container
       {...containerProps}
-      className="flex flex-col gap-2 p-2 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm shadow-[0_10px_24px_rgba(15,23,42,0.06)] shrink-0 sticky top-0 z-10 transition-all duration-300 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center bg-gray-100 dark:bg-gray-950"
+      className={`flex flex-col gap-2 p-2 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm shadow-[0_10px_24px_rgba(15,23,42,0.06)] shrink-0 transition-all duration-300 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center bg-gray-100 dark:bg-gray-950 ${
+        floating ? "absolute top-0 left-0 right-0 z-20" : "sticky top-0 z-10"
+      }`}
     >
       <div className="flex w-full min-w-0 items-center gap-2 sm:col-start-1 sm:justify-self-start">
         {showBackButton && onBack && (

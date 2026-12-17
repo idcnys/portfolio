@@ -135,6 +135,28 @@ body, nav, section, button, a, input, textarea, select {
   transition-duration: 200ms;
 }
 
+/* Circular reveal theme transition (matches Ropto's CircularThemeReveal) */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
 /* Prose dark mode heading overrides for better contrast */
 .dark .prose h1,
 .dark .prose h2, 
